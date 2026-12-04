@@ -70,7 +70,7 @@ Examples of premium capabilities that have a community plugin:
 Neither plugin is published as a replacement for a paid product. The
 [plugin directory](https://openintegrationengine.org/plugins/) is the current list.
 
-*Mirth Connect and NextGen are trademarks of NextGen Healthcare, which is not affiliated with, does not endorse, and does not sponsor this project.*
+*Mirth and NextGen are registered trademarks of NXGN Management, LLC, which is not affiliated with, does not endorse, and does not sponsor this project.*
 
 ## What the keystore holds
 
