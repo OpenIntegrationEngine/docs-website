@@ -65,6 +65,7 @@ export default defineConfig({
           { text: 'macOS', link: '/engine/migrating_macos' },
         ]
       },
+      { text: 'Migrating from BridgeLink', link: '/engine/migrating_from_bridgelink' },
       {
         text: 'Administrators',
         collapsed: true,
