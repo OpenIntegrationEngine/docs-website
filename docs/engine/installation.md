@@ -51,6 +51,8 @@ Pick the build that matches your architecture: `aarch` for Apple silicon and `x8
 
 ### Installing
 
+Before opening a download, read [Installer signing and security warnings](#installer-signing-and-security-warnings) and verify its checksum.
+
 Open the file you downloaded:
 
 * **Windows**: run the `.exe`.
@@ -61,19 +63,49 @@ Then follow the wizard: accept the Mozilla Public License 2.0, choose an install
 
 On a headless machine the installer detects that no display is available and runs as a console installer instead.
 
-::: warning Your operating system will warn about the installer
-Windows and macOS check downloaded programs for a code signature. The OIE installer does not have one, so you will see a security warning.
-
-On Windows the warning comes from SmartScreen, and often from the browser as well. On macOS, Gatekeeper blocks the `.dmg` the first time you open it. Allow it under System Settings, Privacy & Security. The wording varies by version.
-
-The Administrator client jars and the bundled extension jars carry a signature from a certificate authority with a trusted timestamp. The server jars, the command line jars and the two launcher jars are not signed by the project.
-
-Check your download against the published `sha256sums` and continue.
-:::
-
 ::: warning Install directory and sudo
 Installing into a directory you do not own, such as the default `/Applications/OpenIntegrationEngine` on macOS, means anything you later run by hand needs `sudo`.
 :::
+
+### Installer signing and security warnings
+
+The OIE installers are not signed. The Windows installer has no Authenticode signature, and the macOS installer has no Developer ID signature or notarization, so both systems show a security warning.
+
+The Administrator client jars and the bundled extension jars carry a signature from a certificate authority with a trusted timestamp. The server jars, the command line jars and the two launcher jars are not signed by the project.
+
+#### Verify the download
+
+Download the installer and `sha256sums` from the same version on the [official releases page](https://github.com/OpenIntegrationEngine/engine/releases). Compute the installer's SHA-256 hash with the command for your system, using the name of the file you downloaded.
+
+**Windows (PowerShell):**
+
+```powershell
+(Get-FileHash -Algorithm SHA256 -LiteralPath '.\oie_windows-x64_<version>-with-JRE.exe').Hash
+```
+
+**macOS (Terminal):**
+
+```bash
+shasum -a 256 'oie_macos_<version>-aarch-with-JRE.dmg'
+```
+
+**Linux (`.sh` or `.tar.gz`):**
+
+```bash
+sha256sum 'oie_unix_<version>-with-JRE.sh'
+# or check every downloaded file that is listed in sha256sums:
+sha256sum -c --ignore-missing sha256sums
+```
+
+Compare all 64 hexadecimal characters with the entry for that filename in `sha256sums` (the `*` before the filename marks binary mode; letter case does not matter). If the hash differs, download the file again, and don't run it until the hash matches.
+
+#### Windows SmartScreen
+
+SmartScreen shows a warning such as **Windows protected your PC**, and the browser may warn about the download as well. Once the checksum matches, select **More info**, then **Run anyway**. See [Microsoft's explanation of SmartScreen reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+
+#### macOS Gatekeeper
+
+Gatekeeper blocks the `.dmg` the first time you open it. Once the checksum matches, open **System Settings**, go to **Privacy & Security** and click **Open Anyway**. The wording varies by macOS version. See [Apple's guidance on safely opening apps](https://support.apple.com/en-us/102445).
 
 ### Installing from an archive
 
