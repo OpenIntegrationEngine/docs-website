@@ -1,6 +1,6 @@
 # Open Integration Engine™ Documentation
 
-Welcome to the official documentation repository for **Open Integration Engine™**. This website is built with [VitePress](https://vitepress.dev/) and hosted on GitHub Pages.
+Welcome to the official documentation repository for **Open Integration Engine™**. This website, published at [docs.openintegrationengine.org](https://docs.openintegrationengine.org/), is built with [VitePress](https://vitepress.dev/) and hosted on GitHub Pages.
 
 We welcome contributions from the community! Whether you are fixing a typo, adding a new guide, or sharing a script example, your help is appreciated.
 
