@@ -173,3 +173,5 @@ Two operational notes from the same release notes:
 - The release remediates 24 known CVEs (1 critical, 10 high, 12 medium, 1 low) through dependency upgrades.
 
 The full release notes, including the complete dependency and CVE list, are published with the [v4.6.0 release](https://github.com/OpenIntegrationEngine/engine/releases/tag/v4.6.0).
+
+- `Base64Util.encodeBase64` no longer wraps Base64 output into 76-character lines and now returns a single continuous line. `FileUtil.encode` continues to return output wrapped at 76 characters. See [issue #706](https://github.com/OpenIntegrationEngine/engine/issues/706).
