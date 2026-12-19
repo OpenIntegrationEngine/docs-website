@@ -175,4 +175,3 @@ Two operational notes from the same release notes:
 - The release remediates 24 known CVEs (1 critical, 10 high, 12 medium, 1 low) through dependency upgrades.
 
 The full release notes, including the complete dependency and CVE list, are published with the [v4.6.0 release](https://github.com/OpenIntegrationEngine/engine/releases/tag/v4.6.0).
-
