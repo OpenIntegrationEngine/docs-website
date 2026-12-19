@@ -157,7 +157,7 @@ The release notes also list these, which apply only if you use the feature named
 
 ### Upgrading to 4.6.0
 
-The 4.6.0 release notes list four changes that can break a working installation or change behavior silently.
+The 4.6.0 release notes list five changes that can break a working installation or change behavior silently.
 
 **Java 17 is the minimum.** Older JVMs are no longer supported. The release notes say later Java LTS releases should work but are not officially tested, so a server pinned to Java 11 needs its runtime updated first.
 
@@ -167,6 +167,8 @@ The 4.6.0 release notes list four changes that can break a working installation 
 
 **HTTP parameter map ordering is now preserved.** Previously the order was non-deterministic. A script that depends on the old ordering may behave differently.
 
+**`Base64Util.encodeBase64` returns one line.** Up to 4.5.2 it split its output into 76-character lines. `FileUtil.encode` still does. See [engine issue #706](https://github.com/OpenIntegrationEngine/engine/issues/706).
+
 Two operational notes from the same release notes:
 
 - Installers remove the prior release as part of the upgrade, preserving the directories that must survive it, including `appdata`, `conf`, `extensions`, and `logs`.
@@ -174,4 +176,3 @@ Two operational notes from the same release notes:
 
 The full release notes, including the complete dependency and CVE list, are published with the [v4.6.0 release](https://github.com/OpenIntegrationEngine/engine/releases/tag/v4.6.0).
 
-- `Base64Util.encodeBase64` no longer wraps Base64 output into 76-character lines and now returns a single continuous line. `FileUtil.encode` continues to return output wrapped at 76 characters. See [issue #706](https://github.com/OpenIntegrationEngine/engine/issues/706).
