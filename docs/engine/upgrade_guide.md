@@ -157,7 +157,7 @@ The release notes also list these, which apply only if you use the feature named
 
 ### Upgrading to 4.6.0
 
-The 4.6.0 release notes list four changes that can break a working installation or change behavior silently.
+The 4.6.0 release notes list five changes that can break a working installation or change behavior silently.
 
 **Java 17 is the minimum.** Older JVMs are no longer supported. The release notes say later Java LTS releases should work but are not officially tested, so a server pinned to Java 11 needs its runtime updated first.
 
@@ -166,6 +166,8 @@ The 4.6.0 release notes list four changes that can break a working installation 
 **Logins are case-insensitive by default.** `admin`, `Admin`, and `ADMIN` now resolve to the same account. Existing accounts with case-sensitive usernames continue to work through a compatibility path.
 
 **HTTP parameter map ordering is now preserved.** Previously the order was non-deterministic. A script that depends on the old ordering may behave differently.
+
+**`Base64Util.encodeBase64` returns one line.** Up to 4.5.2 it split its output into 76-character lines. `FileUtil.encode` still does. See [engine issue #706](https://github.com/OpenIntegrationEngine/engine/issues/706).
 
 Two operational notes from the same release notes:
 
