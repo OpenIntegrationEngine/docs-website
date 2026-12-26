@@ -80,7 +80,7 @@ MSA|AA|MSG-SYNTHETIC-0001
     },
     "entry": [
         {
-            "fullUrl": "urn:uuid:patient-example",
+            "fullUrl": "urn:uuid:3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "resource": {
                 "resourceType": "Patient",
                 "identifier": [
@@ -102,7 +102,7 @@ MSA|AA|MSG-SYNTHETIC-0001
             }
         },
         {
-            "fullUrl": "urn:uuid:encounter-example",
+            "fullUrl": "urn:uuid:7c9e6679-7425-40de-944b-e07fc1f90ae7",
             "resource": {
                 "resourceType": "Encounter",
                 "status": "in-progress",
@@ -112,7 +112,7 @@ MSA|AA|MSG-SYNTHETIC-0001
                     "display": "inpatient encounter"
                 },
                 "subject": {
-                    "reference": "urn:uuid:patient-example"
+                    "reference": "urn:uuid:3fa85f64-5717-4562-b3fc-2c963f66afa6"
                 },
                 "period": {
                     "start": "2026-12-25T08:45:00"
