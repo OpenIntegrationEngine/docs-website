@@ -161,7 +161,8 @@ export default defineConfig({
       { text: 'Contributing', link: '/engine/contributing' },
       { text: 'Launchers', link: '/launchers/' },
       { text: 'Examples', link: '/examples/' },
-    ],
+    { text: 'ADT A01 to FHIR R4', link: '/examples/adt_a01_to_fhir' },
+      ],
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/openintegrationengine' },
