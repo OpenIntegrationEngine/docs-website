@@ -48,7 +48,7 @@ All data in this example is synthetic.
 | `PID-8` sex | `Patient.gender` | `M` → `male`, `F` → `female`, `O` → `other` |
 | `PV1-2` patient class | `Encounter.class` | `I` → `IMP`, `O` → `AMB`, `E` → `EMER` (v3-ActCode) |
 | `PV1-3` assigned location | `Encounter.location[0].location.display` | Components joined with ` / ` |
-| `PV1-44` admit date/time | `Encounter.period.start` | Reformatted as an ISO dateTime |
+| `PV1-44` admit date/time | `Encounter.period.start` | Reformatted as an ISO dateTime, keeping the UTC offset (required by FHIR when a time is present) |
 
 `Encounter.status` is fixed to `in-progress`, and `Encounter.subject`
 references the `Patient` entry in the same Bundle.
@@ -59,7 +59,7 @@ references the `Patient` entry in the same Bundle.
 MSH|^~\&|SYNTHETIC_SYSTEM|SYNTHETIC_HOSPITAL|OIE|EXAMPLE|20261225090000||ADT^A01^ADT_A01|MSG-SYNTHETIC-0001|P|2.5.1
 EVN|A01|20261225090000
 PID|1||SYN-000123^^^SYNTHETIC_HOSPITAL^MR||SYNTHETIC_FAMILY^SYNTHETIC_GIVEN||19850314|F
-PV1|1|I|WARD3^ROOM12^BED2|||||||||||||||||||||||||||||||||||||||||20261225084500
+PV1|1|I|WARD3^ROOM12^BED2|||||||||||||||||||||||||||||||||||||||||20261225084500+0100
 ```
 
 The channel answers with an `AA` acknowledgement:
@@ -115,7 +115,7 @@ MSA|AA|MSG-SYNTHETIC-0001
                     "reference": "urn:uuid:3fa85f64-5717-4562-b3fc-2c963f66afa6"
                 },
                 "period": {
-                    "start": "2026-12-25T08:45:00"
+                    "start": "2026-12-25T08:45:00+01:00"
                 },
                 "location": [
                     {
