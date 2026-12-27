@@ -133,7 +133,7 @@ MSA|AA|MSG-SYNTHETIC-0001
 ## Import the channel
 
 Download the exported channel:
-[adt_a01_to_fhir_channel.xml](./adt_a01_to_fhir_channel.xml)
+<a href="/examples/adt_a01_to_fhir_channel.xml" download>adt_a01_to_fhir_channel.xml</a>
 
 In the Administrator, import the XML file as a new channel, review the
 source port and the destination directory, then deploy and start it.
@@ -144,39 +144,62 @@ directory that exists on your server before deploying, or the destination
 will fail.
 :::
 
-You can also import it through the REST API:
+### Import through the REST API
+
+To import into a local test instance, run these commands from the directory
+containing the downloaded XML. Check the port and output directory in the
+XML first. Each command prompts for the admin password. Use `-k` only for
+local testing with a self-signed certificate.
 
 ```bash
-curl -k -u admin:<password> \
+curl -k --fail -u admin \
+  -H 'X-Requested-With: curl' \
   -H 'Content-Type: application/xml' \
   -H 'Accept: text/plain' \
   --data-binary @adt_a01_to_fhir_channel.xml \
   https://localhost:8443/api/channels
 ```
 
-Then deploy and start the channel (the import response contains the channel
-ID):
+The import returns a boolean. Continue only if it returns `true`. Use the
+top-level `<id>` from the XML to deploy the channel. The supplied channel
+starts automatically on deployment (`initialState` is `STARTED`).
 
 ```bash
-curl -k -u admin:<password> -X POST \
-  https://localhost:8443/api/channels/<channelId>/_deploy
-curl -k -u admin:<password> -X POST \
-  https://localhost:8443/api/channels/<channelId>/_start
+channel_id=0d24ee1c-c019-4356-90d8-8c3342467140
+curl -k --fail -u admin -X POST -H 'X-Requested-With: curl' \
+  "https://localhost:8443/api/channels/${channel_id}/_deploy?returnErrors=true"
+```
+
+If the channel is stopped, start it from the same shell:
+
+```bash
+curl -k --fail -u admin -X POST -H 'X-Requested-With: curl' \
+  "https://localhost:8443/api/channels/${channel_id}/_start"
 ```
 
 ## Send the test message
 
-Send the example input over MLLP to port `6661` with any MLLP client. A
-minimal Python client:
+Send the example input over MLLP to port `6661` with any MLLP client.
+To use the Python client below, save the [example input](#example-input)
+as `a01.hl7` and the script as `send.py`, then run `python3 send.py a01.hl7`.
 
 ```python
-import socket, sys
+import socket
+import sys
+from pathlib import Path
 
-message = open(sys.argv[1], 'rb').read().replace(b'\n', b'\r')
+segments = Path(sys.argv[1]).read_bytes().splitlines()
+message = b'\r'.join(segments) + b'\r'
 frame = b'\x0b' + message + b'\x1c\r'
-with socket.create_connection(('127.0.0.1', 6661)) as sock:
+with socket.create_connection(('127.0.0.1', 6661), timeout=10) as sock:
     sock.sendall(frame)
-    print(sock.recv(4096).decode(errors='replace'))
+    ack = bytearray()
+    while not ack.endswith(b'\x1c\r'):
+        chunk = sock.recv(4096)
+        if not chunk:
+            raise ConnectionError('Connection closed before the ACK was complete')
+        ack.extend(chunk)
+    print(ack.decode(errors='replace'))
 ```
 
 You should receive the `AA` acknowledgement shown above, and a new
@@ -196,9 +219,8 @@ This example was built and verified against Open Integration Engine
 4. The same message was sent again; the resulting Bundle was identical to
    the first one.
 
-The XML linked above is that export, with only the destination directory
-changed to `/tmp/adt-a01-example` so it does not point at a
-machine-specific path.
+The downloadable XML uses `/tmp/adt-a01-example` as the destination
+directory. It includes the UUIDs and UTC offset handling shown above.
 
 ## Optional: FHIR validation
 
