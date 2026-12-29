@@ -14,7 +14,7 @@
         <port>6661</port>
       </listenerConnectorProperties>
       <sourceConnectorProperties version="4.7.0">
-        <responseVariable>Auto-generate (Destinations completed)</responseVariable>
+        <responseVariable>Postprocessor</responseVariable>
         <respondAfterProcessing>true</respondAfterProcessing>
         <processBatch>false</processBatch>
         <firstResponse>false</firstResponse>
@@ -131,7 +131,30 @@
       </outboundProperties>
     </transformer>
     <filter version="4.7.0">
-      <elements/>
+      <elements>
+        <com.mirth.connect.plugins.rulebuilder.RuleBuilderRule version="4.7.0">
+          <name>Accept only ADT messages (MSH-9.1)</name>
+          <sequenceNumber>0</sequenceNumber>
+          <enabled>true</enabled>
+          <operator>NONE</operator>
+          <field>msg[&apos;MSH&apos;][&apos;MSH.9&apos;][&apos;MSH.9.1&apos;].toString()</field>
+          <condition>EQUALS</condition>
+          <values>
+            <string>&apos;ADT&apos;</string>
+          </values>
+        </com.mirth.connect.plugins.rulebuilder.RuleBuilderRule>
+        <com.mirth.connect.plugins.rulebuilder.RuleBuilderRule version="4.7.0">
+          <name>Accept only A01 events (MSH-9.2)</name>
+          <sequenceNumber>1</sequenceNumber>
+          <enabled>true</enabled>
+          <operator>AND</operator>
+          <field>msg[&apos;MSH&apos;][&apos;MSH.9&apos;][&apos;MSH.9.2&apos;].toString()</field>
+          <condition>EQUALS</condition>
+          <values>
+            <string>&apos;A01&apos;</string>
+          </values>
+        </com.mirth.connect.plugins.rulebuilder.RuleBuilderRule>
+      </elements>
     </filter>
     <transportName>TCP Listener</transportName>
     <mode>SOURCE</mode>
@@ -196,21 +219,21 @@
             <scope>CONNECTOR</scope>
           </com.mirth.connect.plugins.mapper.MapperStep>
           <com.mirth.connect.plugins.mapper.MapperStep version="4.7.0">
-            <name>PID-3 patient identifier</name>
+            <name>PID-3 patient identifier (first repetition)</name>
             <sequenceNumber>1</sequenceNumber>
             <enabled>true</enabled>
             <variable>patientId</variable>
-            <mapping>msg[&apos;PID&apos;][&apos;PID.3&apos;][&apos;PID.3.1&apos;].toString()</mapping>
+            <mapping>msg[&apos;PID&apos;][&apos;PID.3&apos;][0][&apos;PID.3.1&apos;].toString()</mapping>
             <defaultValue></defaultValue>
             <replacements/>
             <scope>CONNECTOR</scope>
           </com.mirth.connect.plugins.mapper.MapperStep>
           <com.mirth.connect.plugins.mapper.MapperStep version="4.7.0">
-            <name>PID-3 assigning authority</name>
+            <name>PID-3 assigning authority (first repetition)</name>
             <sequenceNumber>2</sequenceNumber>
             <enabled>true</enabled>
             <variable>patientIdSystem</variable>
-            <mapping>msg[&apos;PID&apos;][&apos;PID.3&apos;][&apos;PID.3.4&apos;].toString()</mapping>
+            <mapping>msg[&apos;PID&apos;][&apos;PID.3&apos;][0][&apos;PID.3.4&apos;].toString()</mapping>
             <defaultValue></defaultValue>
             <replacements/>
             <scope>CONNECTOR</scope>
@@ -290,7 +313,37 @@
             <sequenceNumber>10</sequenceNumber>
             <enabled>true</enabled>
             <variable>admitDateTime</variable>
-            <mapping>(function(d){var m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\.\d+)?([+-]\d{2})(\d{2})$/.exec(d);return m ? m[1]+&apos;-&apos;+m[2]+&apos;-&apos;+m[3]+&apos;T&apos;+m[4]+&apos;:&apos;+m[5]+&apos;:&apos;+m[6]+m[7]+&apos;:&apos;+m[8] : d;})(msg[&apos;PV1&apos;][&apos;PV1.44&apos;][&apos;PV1.44.1&apos;].toString())</mapping>
+            <mapping>(function(d) {
+    if (!d) {
+        return &apos;&apos;;
+    }
+    var ChronoField = Packages.java.time.temporal.ChronoField;
+    var formatter = new Packages.java.time.format.DateTimeFormatterBuilder()
+        .appendValue(ChronoField.YEAR, 4)
+        .appendValue(ChronoField.MONTH_OF_YEAR, 2)
+        .appendValue(ChronoField.DAY_OF_MONTH, 2)
+        .optionalStart()
+            .appendValue(ChronoField.HOUR_OF_DAY, 2)
+            .appendValue(ChronoField.MINUTE_OF_HOUR, 2)
+            .optionalStart()
+                .appendValue(ChronoField.SECOND_OF_MINUTE, 2)
+                .optionalStart()
+                    .appendFraction(ChronoField.NANO_OF_SECOND, 1, 4, true)
+                .optionalEnd()
+            .optionalEnd()
+        .optionalEnd()
+        .optionalStart()
+            .appendOffset(&apos;+HHMM&apos;, &apos;+0000&apos;)
+        .optionalEnd()
+        .toFormatter()
+        .withResolverStyle(Packages.java.time.format.ResolverStyle.STRICT);
+    var parsed = formatter.parse(d);
+    if (parsed.isSupported(ChronoField.OFFSET_SECONDS) &amp;&amp; parsed.isSupported(ChronoField.HOUR_OF_DAY)) {
+        var out = Packages.java.time.format.DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd&apos;T&apos;HH:mm:ssXXX&quot;);
+        return String(Packages.java.time.OffsetDateTime.from(parsed).format(out));
+    }
+    return String(Packages.java.time.LocalDate.from(parsed).toString());
+})(msg[&apos;PV1&apos;][&apos;PV1.44&apos;][&apos;PV1.44.1&apos;].toString())</mapping>
             <defaultValue></defaultValue>
             <replacements/>
             <scope>CONNECTOR</scope>
@@ -301,8 +354,13 @@
             <enabled>true</enabled>
             <script>tmp.identifier.value = connectorMap.get(&apos;controlId&apos;);
 var patient = tmp.entry[0].resource;
-patient.identifier[0].system = &apos;urn:example:&apos; + connectorMap.get(&apos;patientIdSystem&apos;);
-patient.identifier[0].value = connectorMap.get(&apos;patientId&apos;);
+var patientId = String(connectorMap.get(&apos;patientId&apos;) || &apos;&apos;);
+if (patientId) {
+    patient.identifier[0].system = &apos;urn:example:&apos; + connectorMap.get(&apos;patientIdSystem&apos;);
+    patient.identifier[0].value = patientId;
+} else {
+    delete patient.identifier;
+}
 patient.name[0].family = connectorMap.get(&apos;familyName&apos;);
 patient.name[0].given[0] = connectorMap.get(&apos;givenName&apos;);
 patient.birthDate = connectorMap.get(&apos;birthDate&apos;);
@@ -310,7 +368,15 @@ patient.gender = connectorMap.get(&apos;gender&apos;);
 var encounter = tmp.entry[1].resource;
 encounter[&apos;class&apos;].code = connectorMap.get(&apos;encounterClassCode&apos;);
 encounter[&apos;class&apos;].display = connectorMap.get(&apos;encounterClassDisplay&apos;);
-encounter.period.start = connectorMap.get(&apos;admitDateTime&apos;);
+var admitDateTime = String(connectorMap.get(&apos;admitDateTime&apos;) || &apos;&apos;);
+if (admitDateTime) {
+    encounter.period.start = admitDateTime;
+} else if (msg[&apos;PV1&apos;][&apos;PV1.44&apos;][&apos;PV1.44.1&apos;].toString()) {
+    // Mapper steps return an empty string on parse errors.
+    throw new Error(&apos;Invalid PV1-44 admit date/time&apos;);
+} else {
+    delete encounter.period;
+}
 encounter.location[0].location.display = connectorMap.get(&apos;location&apos;);</script>
           </com.mirth.connect.plugins.javascriptstep.JavaScriptStep>
         </elements>
@@ -457,9 +523,18 @@ encounter.location[0].location.display = connectorMap.get(&apos;location&apos;);
   </destinationConnectors>
   <preprocessingScript>// Modify the message variable below to pre process data
 return message;</preprocessingScript>
-  <postprocessingScript>// This script executes once after a message has been processed
-// Responses returned from here will be stored as &quot;Postprocessor&quot; in the response map
-return;</postprocessingScript>
+  <postprocessingScript>var connectors = message.getConnectorMessages();
+var source = connectors.get(0);
+var writer = connectors.get(1);
+var raw = source.getRawData();
+
+if (source.getStatus() == FILTERED) {
+    return ResponseFactory.getFilteredResponse(ACKGenerator.generateAckResponse(raw, &apos;AR&apos;, &apos;&apos;));
+}
+if (source.getStatus() == TRANSFORMED &amp;&amp; writer &amp;&amp; writer.getStatus() == SENT) {
+    return ResponseFactory.getSentResponse(ACKGenerator.generateAckResponse(raw, &apos;AA&apos;, &apos;&apos;));
+}
+return ResponseFactory.getErrorResponse(ACKGenerator.generateAckResponse(raw, &apos;AE&apos;, &apos;&apos;));</postprocessingScript>
   <deployScript>// This script executes once when the channel is deployed
 // You only have access to the globalMap and globalChannelMap here to persist data
 return;</deployScript>

@@ -10,48 +10,55 @@ MLLP and writes a FHIR R4 `Bundle` containing a `Patient` and an
 `Encounter` to a file.
 
 ::: tip One possible way
-This is one way of building the channel, not the only way. The engine lets
-people develop in many different styles. This example uses mapper steps plus
-an outbound JSON template, because that makes every field mapping visible.
-Other channels skip mapper steps entirely and construct the outbound message
-template on the fly in code, so the template itself may contain `{}` where
-values are filled in. Neither style is the recommended one; pick the one
-your team can read and maintain.
+This basic example uses mapper steps and an outbound JSON template to
+make each field mapping visible. You can also build the Bundle in code.
 :::
 
 All data in this example is synthetic.
 
 ## What the channel does
 
-- **Source:** TCP Listener (MLLP) on port `6661`, HL7 v2.x data type,
-  auto-generated ACK (`AA`) after destinations complete.
+- **Source:** TCP Listener (MLLP) on port `6661`, HL7 v2.x data type.
+  The source filter accepts only `ADT^A01` messages (`MSH-9.1` is `ADT`
+  and `MSH-9.2` is `A01`). Filtered messages produce no Bundle.
 - **Destination:** File Writer that writes the FHIR Bundle as JSON, one file
   per message (`bundle-fhir-<messageId>.json`), to the directory configured
-  in the destination (the imported channel uses `/tmp/adt-a01-example`;
-  change it to a directory that exists on your server, or replace the File
-  Writer with an HTTP Sender to post the Bundle to a FHIR server).
+  in the destination (the imported channel uses `/tmp/adt-a01-example`).
+  You can also replace the File Writer with an HTTP Sender to post the
+  Bundle to a FHIR server. The postprocessor reads destination 1. If you
+  replace the File Writer, change that destination's type, or update the
+  ID in the postprocessor.
 - **Transformer:** mapper steps extract each HL7 field into a variable, an
   outbound JSON template holds the Bundle skeleton, and a final JavaScript
   step fills the template from the mapped variables. Note that
   `${variable}` placeholders are not substituted on their own in the
   outbound template, which is why the JavaScript step exists.
 
+The channel postprocessor returns AR for messages rejected by the source
+filter. Accepted messages receive AA only after the synchronous File
+Writer reports success, or AE if transformation or writing fails.
+
 ## Field mapping
 
 | HL7 v2 field | FHIR R4 target | Notes |
 | --- | --- | --- |
 | `MSH-10` message control ID | `Bundle.identifier.value` | With system `urn:hl7v2:message-control-id` |
-| `PID-3.1` identifier | `Patient.identifier[0].value` | |
-| `PID-3.4` assigning authority | `Patient.identifier[0].system` | Prefixed with `urn:example:` |
+| `PID-3.1` identifier | `Patient.identifier[0].value` | Only the first repetition of `PID-3` is used. If its ID is empty, the channel omits `Patient.identifier` and ignores later repetitions. |
+| `PID-3.4` assigning authority | `Patient.identifier[0].system` | From the same first repetition of `PID-3`, prefixed with `urn:example:` |
 | `PID-5.1` / `PID-5.2` name | `Patient.name[0].family` / `given[0]` | |
 | `PID-7` date of birth | `Patient.birthDate` | Reformatted to `YYYY-MM-DD` |
-| `PID-8` sex | `Patient.gender` | `M` → `male`, `F` → `female`, `O` → `other` |
-| `PV1-2` patient class | `Encounter.class` | `I` → `IMP`, `O` → `AMB`, `E` → `EMER` (v3-ActCode) |
+| `PID-8` sex | `Patient.gender` | `M` → `male`, `F` → `female`, `O` → `other`, anything else → `unknown` |
+| `PV1-2` patient class | `Encounter.class` | `I` → `IMP`, `O` → `AMB`, `E` → `EMER` (v3-ActCode). Any other value falls back to `IMP`. |
 | `PV1-3` assigned location | `Encounter.location[0].location.display` | Components joined with ` / ` |
-| `PV1-44` admit date/time | `Encounter.period.start` | Reformatted as an ISO dateTime, keeping the UTC offset (required by FHIR when a time is present) |
+| `PV1-44` admit date/time | `Encounter.period.start` | The mapper uses `java.time` to preserve the UTC offset and format the time to whole seconds. Without a time or offset, it keeps only the date. If the field is empty, the channel omits `period`. Invalid dates cause a transformation error. Day, minute, second and fraction precision are accepted; other precisions, including hour only, cause a transformation error. |
 
 `Encounter.status` is fixed to `in-progress`, and `Encounter.subject`
 references the `Patient` entry in the same Bundle.
+
+The template uses two fixed `urn:uuid:` values to make the example output
+reproducible. In a real channel, generate and store a UUID for each new
+`Patient` and `Encounter`. Look up the stored UUID when a later message
+refers to the same patient or encounter.
 
 ## Example input
 
@@ -62,7 +69,7 @@ PID|1||SYN-000123^^^SYNTHETIC_HOSPITAL^MR||SYNTHETIC_FAMILY^SYNTHETIC_GIVEN||198
 PV1|1|I|WARD3^ROOM12^BED2|||||||||||||||||||||||||||||||||||||||||20261225084500+0100
 ```
 
-The channel answers with an `AA` acknowledgement:
+After writing the Bundle, the channel returns this acknowledgement segment:
 
 ```text
 MSA|AA|MSG-SYNTHETIC-0001
@@ -136,20 +143,16 @@ Download the exported channel:
 <a href="/examples/adt_a01_to_fhir_channel.xml" download>adt_a01_to_fhir_channel.xml</a>
 
 In the Administrator, import the XML file as a new channel, review the
-source port and the destination directory, then deploy and start it.
-
-::: warning Change the destination directory
-The imported File Writer writes to `/tmp/adt-a01-example`. Change it to a
-directory that exists on your server before deploying, or the destination
-will fail.
-:::
+source port, then deploy and start it. On the first write, the File Writer
+creates `/tmp/adt-a01-example` if it is missing and the server has
+permission to create it.
 
 ### Import through the REST API
 
 To import into a local test instance, run these commands from the directory
-containing the downloaded XML. Check the port and output directory in the
-XML first. Each command prompts for the admin password. Use `-k` only for
-local testing with a self-signed certificate.
+containing the downloaded XML. Check the port in the XML first. Each
+command prompts for the admin password. Use `-k` only for local testing
+with a self-signed certificate.
 
 ```bash
 curl -k --fail -u admin \
@@ -205,22 +208,6 @@ with socket.create_connection(('127.0.0.1', 6661), timeout=10) as sock:
 You should receive the `AA` acknowledgement shown above, and a new
 `bundle-fhir-<messageId>.json` file in the destination directory containing
 the Bundle shown in [Example output](#example-output).
-
-## Verification
-
-This example was built and verified against Open Integration Engine
-**4.7.0**:
-
-1. The channel was created, deployed, and started on a 4.7.0 server.
-2. The synthetic `ADT^A01` above was sent over MLLP; the channel returned
-   `MSA|AA|MSG-SYNTHETIC-0001` and produced the Bundle shown.
-3. The channel was exported to XML, imported into a second, clean 4.7.0
-   instance with an empty database, deployed, and started there.
-4. The same message was sent again; the resulting Bundle was identical to
-   the first one.
-
-The downloadable XML uses `/tmp/adt-a01-example` as the destination
-directory. It includes the UUIDs and UTC offset handling shown above.
 
 ## Optional: FHIR validation
 
