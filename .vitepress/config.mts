@@ -160,7 +160,14 @@ export default defineConfig({
       { text: 'Building from Source', link: '/engine/building_from_source' },
       { text: 'Contributing', link: '/engine/contributing' },
       { text: 'Launchers', link: '/launchers/' },
-      { text: 'Examples', link: '/examples/' },
+      {
+        text: 'Examples',
+        link: '/examples/',
+        collapsed: true,
+        items: [
+          { text: 'ADT A01 to FHIR R4', link: '/examples/adt_a01_to_fhir' },
+        ]
+      },
     ],
 
     socialLinks: [
