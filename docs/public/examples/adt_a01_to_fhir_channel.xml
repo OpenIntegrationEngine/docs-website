@@ -1,7 +1,7 @@
 <channel version="4.7.0">
   <id>0d24ee1c-c019-4356-90d8-8c3342467140</id>
   <nextMetaDataId>2</nextMetaDataId>
-  <name>ADT-A01 to FHIR (example)</name>
+  <name>ADT-A01 to FHIR example</name>
   <description>Worked example: ADT^A01 (HL7 v2) received over MLLP, mapped with mapper steps to a FHIR R4 Bundle (Patient + Encounter) written to a file. One possible way of doing it, not the only one. Synthetic data only.</description>
   <revision>3</revision>
   <sourceConnector version="4.7.0">

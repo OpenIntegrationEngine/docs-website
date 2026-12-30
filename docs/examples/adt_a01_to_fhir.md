@@ -139,7 +139,7 @@ MSA|AA|MSG-SYNTHETIC-0001
 
 ## Import the channel
 
-Download the exported channel:
+Download the exported channel `ADT-A01 to FHIR example`:
 <a href="/examples/adt_a01_to_fhir_channel.xml" download>adt_a01_to_fhir_channel.xml</a>
 
 In the Administrator, import the XML file as a new channel, review the
