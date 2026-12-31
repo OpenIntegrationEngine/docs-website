@@ -48,7 +48,7 @@ The generated password is 24 characters long and starts with `Aa1!`. `server.ini
 
 A database that already exists, after an upgrade or a migration from Mirth Connect, keeps its users and their passwords.
 
-The CLI's shipped `conf/mirth-cli-config.properties` contains `user=admin` and `password=admin`. Put the real password there, or pass it with `-p`. See [Command Line Interface](./command_line_interface.md#configuration).
+For the CLI, set `OIE_PASSWORD` in the environment and replace the shipped password line in `conf/mirth-cli-config.properties` with `password=${env:OIE_PASSWORD}`. This keeps the password out of the file and the command line. See [Command Line Interface](./command_line_interface.md#configuration).
 
 ## Logging in
 

@@ -115,10 +115,17 @@ WARN  [Main Server Thread] com.mirth.connect.server.Mirth:
 ********************************************************************************
 ```
 
-The username is `admin`. To choose the password yourself instead, set `server.initialadminpassword` in `server/setup/conf/mirth.properties` before the first startup. The file already contains an empty `server.initialadminpassword =` entry, so set that line rather than appending a second one, then start the server:
+The username is `admin`. To choose the password yourself, edit the existing line in `server/setup/conf/mirth.properties` before the first startup. Replace the placeholder with a unique local development password:
+
+```properties
+server.initialadminpassword = <your-local-dev-password>
+```
+
+The development server listens on all interfaces. Restrict network access, never reuse production credentials and do not commit the password.
+
+Then start the server:
 
 ```bash
-perl -pi -e 's/^server\.initialadminpassword\s*=.*/server.initialadminpassword = admin/' server/setup/conf/mirth.properties
 server/setup/oieserver
 ```
 

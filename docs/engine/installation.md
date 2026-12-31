@@ -157,6 +157,20 @@ It also holds others, such as `configure-from-env`, `uninstall`, a hidden `.inst
 
 Runtime-created directories such as `appdata/` are kept when the installer runs over an existing installation. See [Upgrade Guide](./upgrade_guide.md) before doing that on a server you care about.
 
+## First-start security checklist
+
+Before putting the server into service, even on an internal network:
+
+1. **Install the current release.** OIE 4.6.0 and earlier are affected by [CVE-2026-128050 (CISA ICSMA-26-335-01)](https://www.cisa.gov/news-events/ics-medical-advisories/icsma-26-335-01). Install [OIE 4.7.0 or later](https://openintegrationengine.org/downloads/). For an existing installation, follow the [Upgrade Guide](./upgrade_guide.md).
+2. **Restrict network access before starting the server.** Keep HTTPS (8443) and HTTP (8080) on the administrative network. Bind channel listeners to the interfaces they need and allow only known peers through the firewall. See [Network placement](./security_posture_and_hardening.md#network-placement).
+3. **Secure the admin account.** For a new database, set `server.initialadminpassword` in `conf/mirth.properties` before the first start or retrieve the generated password from `logs/mirth.log`. The installer may already have started the server. Protect the log and change the password when the Administrator prompts you at [first login](./accessing_the_administrator.md#first-login). Upgrades keep existing users and passwords. See [Initial admin password](./accessing_the_administrator.md#initial-admin-password).
+4. **Review the [password policy](./user_management.md#password-policy).** Check the minimum length and lockout settings, especially [after an upgrade](./upgrade_guide.md#merging-your-configuration).
+5. **Protect the keystore.** Verify that neither keystore password still has its shipped value. Restrict access to the keystore and `conf/mirth.properties` and back them up together. Changing the properties alone does not change an existing keystore and can leave the Administrator and API unavailable. See [Keystore management](./security_and_compliance.md#keystore-management).
+6. **Limit administrative access.** By default, every authenticated user has administrator privileges. Deploying a channel can run code on the server. Give access only to trusted operators. See [Authentication and access control](./security_and_compliance.md#authentication-and-access-control).
+7. **Keep CLI credentials out of files and command arguments.** Set `OIE_PASSWORD` in the CLI environment and use `password=${env:OIE_PASSWORD}` in [CLI configuration](./command_line_interface.md#configuration).
+
+For the broader hardening checklist, see [Security Posture and Hardening](./security_posture_and_hardening.md#hardening-checklist).
+
 ## Next steps
 
 * [Server Process Management](./server_process_management.md) to start it.
